@@ -43,9 +43,9 @@
   host.innerHTML = `<div class="field"><label>نوع المعايرة</label><select id="cv-c">${Object.entries(CASES).map(([k, v]) => `<option value="${k}">${v.t}</option>`).join('')}</select></div>
   <figure class="fig"><svg id="cv-s" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Plex,Arial" direction="ltr"></svg><figcaption id="cv-cap"></figcaption></figure>
   <div class="legend">${IND.map(i => `<span><i style="background:${i.c}"></i>${i.t} (${i.lo}–${i.hi})</span>`).join('')}</div>
-  <div class="field"><label>تركيز العينة والـ titrant: <b id="cv-cl"></b></label><input type="range" id="cv-C" min="-3" max="0" step="0.1" value="-1"></div>
-  <div class="field" id="cv-pkw"><label id="cv-pkl">pKa: <b id="cv-pkv"></b></label><input type="range" id="cv-pk" min="2" max="10" step="0.1" value="4.74"></div>
-  <div class="field"><label>حجم الـ titrant المضاف: <b id="cv-vl"></b></label><input type="range" id="cv-v" min="0" max="60" step="0.1" value="0"></div>
+  <div class="field"><label>تركيز العينة والـ <bdi>titrant</bdi>: <b id="cv-cl" dir="ltr"></b></label><input type="range" id="cv-C" min="-3" max="0" step="0.1" value="-1"></div>
+  <div class="field" id="cv-pkw"><label id="cv-pkl" dir="auto">pKa: <b id="cv-pkv" dir="ltr"></b></label><input type="range" id="cv-pk" min="2" max="10" step="0.1" value="4.74"></div>
+  <div class="field"><label>حجم الـ <bdi>titrant</bdi> المضاف: <b id="cv-vl" dir="ltr"></b></label><input type="range" id="cv-v" min="0" max="60" step="0.1" value="0"></div>
   <div class="out" id="cv-o"></div>`;
   const $ = id => document.getElementById(id);
   function draw() {
@@ -86,7 +86,7 @@
       });
     }
     $('cv-o').innerHTML = BIDI(msg);
-    $('cv-cap').textContent = c.t + ` — عينة ${S.V0} mL بتركيز ${S.C0} M و titrant بتركيز ${S.Ct} M`;
+    $('cv-cap').innerHTML = BIDI(c.t + ` — عينة ${S.V0} mL بتركيز ${S.C0} M والـ titrant بتركيز ${S.Ct} M`);
     $('cv-cl').textContent = S.C0 + ' M'; $('cv-vl').textContent = v.toFixed(1) + ' mL'; $('cv-pkv').textContent = S.pk;
   }
   function setCase() { const c = CASES[S.c]; const w = $('cv-pkw'); if (c.slider) { w.classList.remove('hide'); $('cv-pkl').firstChild.textContent = c.slider + ': '; S.pk = c.slider === 'pKa' ? 4.74 : 4.76; $('cv-pk').value = S.pk; } else { w.classList.add('hide'); if (S.c === 'wawb') S.pk = 4.74; } $('cv-v').value = 0; draw(); }

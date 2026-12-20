@@ -108,7 +108,7 @@
     };
     // a question you just answered stays visible even if it no longer matches the status filter
     bank.addEventListener('click', e => { const qd = e.target.closest('.q'); if (qd && st.s !== 'all') qd.classList.add('stay'); }, true);
-    const goNext = id => { const sec = document.getElementById(id); const q = [...sec.querySelectorAll('.q')].find(d => !d.classList.contains('hide') && d.dataset.s === undefined) || sec; q.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    const goNext = id => { const sec = document.getElementById(id); const q = [...sec.querySelectorAll('.q')].find(d => !d.classList.contains('hide') && d.dataset.s === undefined) || sec; q.scrollIntoView({ behavior: 'instant', block: 'start' }); };
     bank.addEventListener('click', e => {
       const c = e.target.closest('.sg'); if (c) { st[c.parentNode.dataset.f] = c.dataset.v; bank.querySelectorAll('.q.stay').forEach(x => x.classList.remove('stay')); apply(); }
       const n = e.target.closest('[data-next]'); if (n) goNext(n.dataset.next);
@@ -132,7 +132,8 @@
       svText(); if (ok) flash('اتحفظ كله'); else { sv.classList.add('err'); sv.querySelector('.svt').textContent = 'المتصفح ده مش بيسمح بالحفظ (ممكن تكون فاتح Private/Incognito)'; } });
     svText();
     refresh(); apply();
-    if (location.hash && document.getElementById(location.hash.slice(1))) setTimeout(() => document.getElementById(location.hash.slice(1)).scrollIntoView(), 60);
+    document.documentElement.style.scrollBehavior = 'auto';
+    if (location.hash && document.getElementById(location.hash.slice(1))) setTimeout(() => document.getElementById(location.hash.slice(1)).scrollIntoView({ behavior: 'instant' }), 60);
   }
   // ---------- exam page ----------
   const ex = document.getElementById('exam');
@@ -152,7 +153,7 @@
       const pool = QS.filter(q => (scope === 'all' || (L[q.lec] && L[q.lec].doc === scope)) && (!onlyDoc || q.src === 'doc'));
       const obj = shuffle(pool.filter(q => q.t === 'mcq' || q.t === 'tf')).slice(0, n / 2), wr = shuffle(pool.filter(q => q.t === 'essay' || q.t === 'comp')).slice(0, n / 2);
       const qs = shuffle(obj).concat(shuffle(wr)); const sc = {};
-      ex.innerHTML = `<div class="card" style="position:sticky;top:62px;z-index:5;padding:10px 14px"><div style="display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--navy)"><span>الجزء الأول: اختياري (${obj.length})، والتاني: مقالي (${wr.length})</span><span id="ep">0 / ${qs.length}</span></div></div><div id="eq"></div><button class="btn pri" id="ef" style="width:100%;margin:10px 0">سلّم الامتحان وشوف النتيجة</button>`;
+      ex.innerHTML = `<div class="exbar"><div><b>امتحان ${qs.length} سؤال</b><small>${obj.length} اختياري · ${wr.length} مقالي وأكمل</small></div><div class="exn"><span id="ep" dir="ltr">0 / ${qs.length}</span><small>اتحل</small></div></div><div id="eq"></div><button class="btn pri" id="ef" style="width:100%;margin:10px 0">سلّم الامتحان وشوف النتيجة</button>`;
       const eq = document.getElementById('eq');
       qs.forEach((q, i) => { if (i === obj.length) eq.insertAdjacentHTML('beforeend', '<h3 class="sec-h">الجزء التاني: المقالي وأكمل</h3>'); eq.appendChild(card(q, i, (qq, v) => { sc[qq.id] = v; document.getElementById('ep').textContent = Object.keys(sc).length + ' / ' + qs.length; })); });
       document.getElementById('ef').onclick = () => {

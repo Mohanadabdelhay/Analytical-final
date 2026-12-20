@@ -290,4 +290,15 @@ body:has(.savebar){padding-bottom:140px}
 .xq{display:block;direction:ltr;text-align:left;background:#fff;border:1px solid #ecd9b0;border-radius:9px;padding:7px 11px;margin:7px 0 4px;font-weight:600;font-size:14.5px;line-height:1.7}
 .xa{display:block;color:var(--ok);font-weight:700;margin:0 0 8px;font-size:14.5px}.xa i{font-style:normal;color:var(--mut);font-weight:600;font-size:12.5px}
 .xt{display:block}
-table.t{font-size:13.5px}table.t td{min-width:92px}table.t td:first-child{min-width:80px}
+table.t{font-size:13.5px}table.t:not(:has(td:nth-child(4))) td{min-width:92px}
+/* phone fixes */
+.top h1,.top small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .wrap>div:last-child{min-width:0;flex:1}
+.filters{flex-wrap:wrap;overflow:visible}
+.num,.rn,.sc-n,.bl b,.item .num{direction:ltr;unicode-bidi:isolate}
+.eq.law{text-align:left;white-space:normal;display:flex;flex-direction:column;gap:3px}
+.eq.law span{display:block}
+.savebar{padding:6px 6px 6px 8px;bottom:72px}.savebar .svi{width:24px;height:24px}.savebar .svb{padding:6px 12px;font-size:13px;min-width:70px}.savebar .svt{font-size:12px}
+.exbar{position:sticky;top:62px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--navy);color:#fff;border-radius:var(--r);padding:10px 14px;margin:12px 0;box-shadow:var(--sh)}
+.exbar b{display:block;font-size:15px}.exbar small{display:block;font-size:12px;color:#cfe0f3}
+.exn{text-align:center;flex:none}.exn span{display:block;font-size:20px;font-weight:700;line-height:1.2}
