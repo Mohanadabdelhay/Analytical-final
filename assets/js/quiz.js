@@ -8,11 +8,11 @@
   function card(q, i, onScore, opts) {
     opts = opts || {};
     const QA = (window.ST && ST.S.qa) || {};
-    const keep = (v) => { if (!opts.keep || !window.ST) return; if (v === null) delete ST.S.qa[q.id]; else ST.S.qa[q.id] = Object.assign({}, ST.S.qa[q.id], v, { at: Date.now() }); ST.save(); };
+    const keep = (v) => { if (!opts.keep || !window.ST) return; if (v === null) delete ST.S.qa[q.id]; else ST.S.qa[q.id] = Object.assign({}, ST.S.qa[q.id], v, { at: Date.now() }); ST.save(); window.onSaved && window.onSaved(); };
     const d = document.createElement('div'); d.className = 'q'; d.dataset.id = q.id;
     let h = `<div class="qh"><b style="color:var(--navy)">${i + 1}.</b> ${tag(q, i < 0)}<span class="qst"></span></div><div class="qt ltr">${esc(q.q)}</div>`;
-    if (q.t === 'mcq') h += `<div class="opts">${q.o.map((o, k) => `<button class="opt" data-k="${k}">${String.fromCharCode(65 + k)}. ${esc(o)}</button>`).join('')}</div><div class="why">${BIDI(esc(q.why || ''))}</div>`;
-    if (q.t === 'tf') h += `<div class="opts" style="grid-template-columns:1fr 1fr"><button class="opt" data-k="1">True</button><button class="opt" data-k="0">False</button></div><div class="why">${BIDI(esc(q.why || ''))}</div>`;
+    if (q.t === 'mcq') h += `<div class="opts">${q.o.map((o, k) => `<button class="opt" data-k="${k}">${String.fromCharCode(65 + k)}. ${esc(o)}</button>`).join('')}</div><div class="why" dir="auto">${BIDI(esc(q.why || ''))}</div>`;
+    if (q.t === 'tf') h += `<div class="opts" style="grid-template-columns:1fr 1fr"><button class="opt" data-k="1">True</button><button class="opt" data-k="0">False</button></div><div class="why" dir="auto">${BIDI(esc(q.why || ''))}</div>`;
     if (q.t === 'comp' || q.t === 'essay') h += `<textarea class="my" placeholder="اكتب إجابتك هنا (بالإنجليزي زي الامتحان)"></textarea><div class="row" style="margin-top:8px"><button class="btn show">وريني الإجابة النموذجية</button></div><div class="model"><div class="blk-t" style="color:var(--ok)">الإجابة النموذجية</div><div class="ans-en">${esc(q.model || q.a)}</div><div class="self"><span style="font-size:13px;color:var(--mut);align-self:center">قيّم نفسك بأمانة:</span><button class="btn" data-s="1">كاملة</button><button class="btn" data-s="0.5">نص</button><button class="btn" data-s="0">غلط</button></div></div>`;
     if (opts.keep) h += `<div class="qre"><button class="redo">حلّه تاني</button></div>`;
     d.innerHTML = h;
@@ -118,6 +118,19 @@
         (byLec[r.dataset.reset] || []).forEach(q => delete QA[q.id]); ST.save(); location.hash = r.dataset.reset; location.reload();
       }
     });
+    // save button + status: everything is saved automatically, the button confirms it
+    const ck = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    document.body.insertAdjacentHTML('beforeend', `<button class="savebar" id="sv" type="button"><span class="svi">${ck}</span><span class="svt"></span><b class="svb">احفظ</b></button>`);
+    const sv = document.getElementById('sv');
+    const hm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    const svText = () => { const n = Object.keys(QA).filter(k => byId[k] && QA[k].s !== undefined).length; ST.S.savedAt = ST.S.savedAt || 0;
+      sv.querySelector('.svt').textContent = n ? `محفوظ على الموبايل ده: ${n} إجابة · آخر حفظ ${hm(ST.S.savedAt || Date.now())}` : 'أي إجابة هتحلها هتتحفظ لوحدها'; };
+    const flash = msg => { sv.classList.add('done'); sv.querySelector('.svb').textContent = msg; clearTimeout(sv._t); sv._t = setTimeout(() => { sv.classList.remove('done'); sv.querySelector('.svb').textContent = 'احفظ'; }, 1600); };
+    window.onSaved = () => { ST.S.savedAt = Date.now(); ST.save(); svText(); flash('اتحفظت'); };
+    sv.addEventListener('click', () => { ST.S.savedAt = Date.now(); ST.save();
+      let ok = false; try { ok = JSON.parse(localStorage.getItem('pc111v1') || '{}').savedAt === ST.S.savedAt; } catch (e) {}
+      svText(); if (ok) flash('اتحفظ كله'); else { sv.classList.add('err'); sv.querySelector('.svt').textContent = 'المتصفح ده مش بيسمح بالحفظ (ممكن تكون فاتح Private/Incognito)'; } });
+    svText();
     refresh(); apply();
     if (location.hash && document.getElementById(location.hash.slice(1))) setTimeout(() => document.getElementById(location.hash.slice(1)).scrollIntoView(), 60);
   }
