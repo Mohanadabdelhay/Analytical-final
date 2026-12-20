@@ -20,7 +20,7 @@
   // "got it" buttons
   document.querySelectorAll('[data-got]').forEach(b => {
     const k = b.dataset.got;
-    const set = () => { const y = !!S.got[k]; b.classList.toggle('y', y); b.textContent = y ? 'فهمته' : 'فهمت الكارت ده'; };
+    const set = () => { const y = !!S.got[k]; b.classList.toggle('y', y); b.textContent = y ? 'فهمته' : 'فهمت الكارت ده'; document.querySelectorAll(`[data-rm="${k}"]`).forEach(r => r.classList.toggle('y', y)); };
     set();
     b.addEventListener('click', () => { S.got[k] = !S.got[k]; save(); set(); prog(); });
   });
