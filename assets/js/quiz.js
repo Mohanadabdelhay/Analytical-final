@@ -38,7 +38,7 @@
     const seg = (k, arr) => `<div class="seg" data-f="${k}">${arr.map(([v, t, n]) => `<button class="sg" data-v="${v}">${t}<span>${n}</span></button>`).join('')}</div>`;
     // index of lectures
     let h = `<div class="bidx">${DOCS.map(([d, ar]) => { const ls = LECS.filter(l => l.doc === d); const n = ls.reduce((s, l) => s + (byLec[l.id] || []).length, 0);
-      return `<div class="bdoc"><div class="bdoc-h"><b>${ar}</b><span>${ls.length} محاضرات · ${n} سؤال</span></div><div class="bgrid">${ls.map(l => `<a class="bl${d === 'M' ? ' m' : ''}" href="#${l.id}"><b dir="ltr">${l.n}</b><span>${(byLec[l.id] || []).length} سؤال</span></a>`).join('')}</div></div>`; }).join('')}</div>`;
+      return `<div class="bdoc"><div class="bdoc-h"><b>${ar}</b><span>${new Set(ls.flatMap(l => { const m = String(l.n).split(/[–-]/).map(Number); const r = []; for (let k = m[0]; k <= (m[1] || m[0]); k++) r.push(k); return r; })).size} محاضرات · ${n} سؤال</span></div><div class="bgrid">${ls.map(l => `<a class="bl${d === 'M' ? ' m' : ''}" href="#${l.id}"><b dir="ltr">${l.n}</b><span>${(byLec[l.id] || []).length} سؤال</span></a>`).join('')}</div></div>`; }).join('')}</div>`;
     h += `<div class="bfil"><div class="bfil-t">اعرض</div>${seg('t', [['all', 'كل الأنواع', QS.length]].concat(TY.map(([v, t]) => [v, t, nOf(QS, q => q.t === v)])))}${seg('src', [['all', 'كل المصادر', QS.length], ['doc', 'أسئلة د. أحمد ود. منار', nOf(QS, q => q.src === 'doc')], ['ai', 'مولّدة بنفس النمط', nOf(QS, q => q.src === 'ai')]])}</div>`;
     h += `<p class="bcount" id="bn"></p>`;
     DOCS.forEach(([d, ar, en]) => {
