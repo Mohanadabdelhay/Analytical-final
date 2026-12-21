@@ -28,8 +28,10 @@
     // restore
     const old = opts.keep && QA[q.id];
     if (old) { if (q.t === 'mcq' || q.t === 'tf') { if (old.k !== undefined) pick(old.k, true); } else { if (old.t) d.querySelector('.my').value = old.t; if (old.s !== undefined) rate(old.s, true); } }
+    if (opts.defer) d.reveal = () => { const k = d.dataset.pick; if (k === undefined) { pick(-1, true); return 0; } return pick(+k, true); };
     d.addEventListener('click', e => {
       const b = e.target.closest('.opt');
+      if (b && opts.defer && !d.classList.contains('ans')) { d.dataset.pick = b.dataset.k; d.querySelectorAll('.opt').forEach(o => o.classList.toggle('pk', o === b)); onScore && onScore(q, null); return; }
       if (b && !d.classList.contains('ans')) pick(+b.dataset.k);
       if (e.target.closest('.show')) d.classList.add('open');
       const s = e.target.closest('[data-s]'); if (s) rate(+s.dataset.s);
@@ -44,18 +46,18 @@
   // ---------- bank page ----------
   const bank = document.getElementById('bank');
   if (bank) {
-    const TY = [['mcq', 'اختيار من متعدد', 'MCQ'], ['tf', 'صح وغلط', 'True / False'], ['comp', 'أكمل', 'Complete'], ['essay', 'مقالي', 'Essay']];
+    const TY = [['mcq', 'اختيار من متعدد', 'MCQ'], ['tf', 'صح وغلط', 'True / False'], ['comp', 'أكمل', 'Complete'], ['essay', 'مقالي (للشفوي)', 'Essay · oral']];
     const DOCS = [['A', 'د. أحمد صالح', 'Dr. Ahmed Saleh'], ['M', 'د. منار طلبة', 'Dr. Manar Tolba']];
-    const QA = ST.S.qa; const st = { t: 'all', src: 'all', s: 'all' };
+    const QA = ST.S.qa; const st = { t: 'all', src: 'all', s: 'all' }; let view = 'home', cur = null;
     const byLec = {}, byId = {}; QS.forEach(q => { (byLec[q.lec] = byLec[q.lec] || []).push(q); byId[q.id] = q; });
     const nLec = ls => new Set(ls.flatMap(l => { const m = String(l.n).split(/[–-]/).map(Number); const r = []; for (let k = m[0]; k <= (m[1] || m[0]); k++) r.push(k); return r; })).size;
     const done = q => QA[q.id] && QA[q.id].s !== undefined;
     const stat = qs => { const d = qs.filter(done); return { n: qs.length, d: d.length, ok: d.reduce((a, q) => a + QA[q.id].s, 0), bad: d.filter(q => QA[q.id].s < 1).length }; };
     const seg = (k, arr) => `<div class="seg" data-f="${k}">${arr.map(([v, t, n]) => `<button class="sg" data-v="${v}">${t}${n !== undefined ? `<span>${n}</span>` : ''}</button>`).join('')}</div>`;
     const bar = (a, b) => `<div class="pbar"><i style="width:${b ? Math.round(100 * a / b) : 0}%"></i></div>`;
-    let h = `<div id="bdash"></div>`;
-    h += `<div class="bidx">${DOCS.map(([d, ar]) => { const ls = LECS.filter(l => l.doc === d); const n = ls.reduce((s, l) => s + (byLec[l.id] || []).length, 0);
-      return `<div class="bdoc"><div class="bdoc-h"><b>${ar}</b><span>${nLec(ls)} محاضرات · ${n} سؤال</span></div><div class="bgrid">${ls.map(l => `<a class="bl${d === 'M' ? ' m' : ''}" href="#${l.id}" data-tile="${l.id}"><b dir="ltr">${l.n}</b><span class="tn"></span><i class="tb"><u></u></i></a>`).join('')}</div></div>`; }).join('')}</div>`;
+    let h = `<div id="bhome"><div id="bdash"></div><div class="bidx">${DOCS.map(([d, ar]) => { const ls = LECS.filter(l => l.doc === d); const n = ls.reduce((s, l) => s + (byLec[l.id] || []).length, 0);
+      return `<div class="bdoc"><div class="bdoc-h"><b>${ar}</b><span>${nLec(ls)} محاضرات · ${n} سؤال</span></div><div class="bgrid">${ls.map(l => `<a class="bl${d === 'M' ? ' m' : ''}" href="#${l.id}" data-tile="${l.id}"><b dir="ltr">${l.n}</b><span class="tn"></span><i class="tb"><u></u></i></a>`).join('')}</div></div>`; }).join('')}</div><button class="btn ball" data-go="all">اعرض كل الأسئلة مرة واحدة</button></div>
+      <div class="bback" id="bbk"><button class="bhomeb" data-go="" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>قائمة المحاضرات</button><span id="bbt"></span></div>`;
     h += `<div class="bfil"><div class="bfil-t">اعرض</div>
       ${seg('s', [['all', 'كل الأسئلة'], ['new', 'لسه ما اتحلّتش'], ['bad', 'اللي غلطت فيها'], ['ok', 'اللي جبتها صح']])}
       ${seg('t', [['all', 'كل الأنواع', QS.length]].concat(TY.map(([v, t]) => [v, t, QS.filter(q => q.t === v).length])))}
@@ -69,7 +71,7 @@
           <div class="bprog" data-p="${l.id}"></div>`;
         TY.forEach(([t, tar, ten]) => { const g = qs.filter(q => q.t === t).sort((x, y) => (x.src === 'doc' ? 0 : 1) - (y.src === 'doc' ? 0 : 1)); if (!g.length) return;
           h += `<div class="bgrp" data-t="${t}"><div class="bgrp-h"><b>${tar}</b><span class="en">${ten}</span><em>${g.length}</em></div><div class="bq" data-ids="${g.map(q => q.id).join(',')}"></div></div>`; });
-        h += `<div class="bfoot"><a class="btn" href="${l.slug}.html">اشرح المحاضرة</a><button class="btn bnext" data-next="${l.id}">السؤال اللي عليه الدور</button><a class="btn" href="#top">الفهرس</a></div><div class="breset"><button data-reset="${l.id}">امسح إجاباتي في المحاضرة دي وابدأ من جديد</button></div></section>`;
+        h += `<div class="bfoot"><a class="btn" href="${l.slug}.html">اشرح المحاضرة</a><button class="btn bnext" data-next="${l.id}">السؤال اللي عليه الدور</button><button class="btn" data-go="" type="button">قائمة المحاضرات</button></div><div class="bpn" data-pn="${l.id}"></div><div class="breset"><button data-reset="${l.id}">امسح إجاباتي في المحاضرة دي وابدأ من جديد</button></div></section>`;
       });
     });
     bank.innerHTML = '<span id="top"></span>' + h;
@@ -101,8 +103,8 @@
         sec.querySelectorAll('.bgrp').forEach(g => { let ng = 0;
           g.querySelectorAll('.q').forEach(d => { const q = byId[d.dataset.id]; const ok = (st.t === 'all' || q.t === st.t) && (st.src === 'all' || q.src === st.src) && (passS(q) || d.classList.contains('stay')); d.classList.toggle('hide', !ok); if (ok) ng++; });
           g.classList.toggle('hide', !ng); g.querySelector('em').textContent = ng; ns += ng; });
-        sec.classList.toggle('dim', !ns); total += ns; });
-      bank.querySelectorAll('[data-band]').forEach(b => b.classList.toggle('hide', ![...bank.querySelectorAll('.bsec')].some(s => !s.classList.contains('dim') && L[s.dataset.lec].doc === b.dataset.band)));
+        sec.classList.toggle('dim', !ns); sec.classList.toggle('off', view === 'lec' && sec.dataset.lec !== cur); if (!sec.classList.contains('off')) total += ns; });
+      bank.querySelectorAll('[data-band]').forEach(b => b.classList.toggle('hide', view === 'lec' || ![...bank.querySelectorAll('.bsec')].some(s => !s.classList.contains('off') && !s.classList.contains('dim') && L[s.dataset.lec].doc === b.dataset.band)));
       document.getElementById('be').classList.toggle('hide', total > 0);
       document.getElementById('bn').textContent = `ظاهر ${total} سؤال من ${QS.length}. الترتيب: الدكتور ← المحاضرة ← نوع السؤال، وأسئلة الدكتور نفسه الأول في كل نوع.`;
     };
@@ -111,8 +113,8 @@
     const goNext = id => { const sec = document.getElementById(id); const q = [...sec.querySelectorAll('.q')].find(d => !d.classList.contains('hide') && d.dataset.s === undefined) || sec; q.scrollIntoView({ behavior: 'instant', block: 'start' }); };
     bank.addEventListener('click', e => {
       const c = e.target.closest('.sg'); if (c) { st[c.parentNode.dataset.f] = c.dataset.v; bank.querySelectorAll('.q.stay').forEach(x => x.classList.remove('stay')); apply(); }
-      const n = e.target.closest('[data-next]'); if (n) goNext(n.dataset.next);
-      const m = e.target.closest('[data-mode]'); if (m) { st.s = m.dataset.mode; apply(); document.querySelector('.bfil').scrollIntoView({ behavior: 'smooth' }); }
+      const n = e.target.closest('[data-next]'); if (n) { if (location.hash.slice(1) !== n.dataset.next) { location.hash = n.dataset.next; setTimeout(() => goNext(n.dataset.next), 30); } else goNext(n.dataset.next); }
+      const m = e.target.closest('[data-mode]'); if (m) { st.s = m.dataset.mode; if (location.hash !== '#all') location.hash = 'all'; else apply(); }
       const r = e.target.closest('[data-reset]'); if (r) {
         if (r.dataset.sure !== '1') { r.dataset.sure = '1'; r.textContent = 'متأكد؟ دوس تاني عشان تمسح'; setTimeout(() => { r.dataset.sure = ''; r.textContent = 'امسح إجاباتي في المحاضرة دي وابدأ من جديد'; }, 4000); return; }
         (byLec[r.dataset.reset] || []).forEach(q => delete QA[q.id]); ST.save(); location.hash = r.dataset.reset; location.reload();
@@ -133,39 +135,143 @@
     svText();
     refresh(); apply();
     document.documentElement.style.scrollBehavior = 'auto';
-    if (location.hash && document.getElementById(location.hash.slice(1))) setTimeout(() => document.getElementById(location.hash.slice(1)).scrollIntoView({ behavior: 'instant' }), 60);
+    const ORD = LECS.map(l => l.id);
+    const route = () => {
+      const hh = location.hash.slice(1);
+      view = byLec[hh] ? 'lec' : hh === 'all' ? 'all' : 'home'; cur = view === 'lec' ? hh : null;
+      bank.classList.toggle('v-home', view === 'home'); bank.classList.toggle('v-lec', view === 'lec'); bank.classList.toggle('v-all', view === 'all');
+      const l = cur && L[cur];
+      document.getElementById('bbt').innerHTML = view === 'lec' ? `${l.doc === 'A' ? 'د. أحمد' : 'د. منار'} · محاضرة <bdi dir="ltr">${l.n}</bdi>` : view === 'all' ? 'كل الأسئلة' : '';
+      bank.querySelectorAll('.bpn').forEach(p => { const i = ORD.indexOf(p.dataset.pn), pv = ORD[i - 1], nx = ORD[i + 1];
+        p.innerHTML = view === 'lec' ? `${nx ? `<a class="btn" href="#${nx}">أسئلة المحاضرة اللي بعدها</a>` : ''}${pv ? `<a class="btn" href="#${pv}">اللي قبلها</a>` : ''}` : ''; });
+      apply(); window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+    window.addEventListener('hashchange', route);
+    bank.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; e.preventDefault(); if (g.dataset.go === '') { history.pushState(null, '', location.pathname); route(); } else location.hash = g.dataset.go; });
+    route();
   }
-  // ---------- exam page ----------
+  // ---------- exam page (real format: MCQ 30 · definitions 10 · matching · problems · oral 10) ----------
   const ex = document.getElementById('exam');
   if (ex) {
+    const DEFS = window.DEFS || [];
+    const DN = id => L[id] ? (L[id].doc === 'A' ? 'د. أحمد' : 'د. منار') + ' · محاضرة <bdi dir="ltr">' + L[id].n + '</bdi>' : '';
+    const inScope = (lec, scope) => scope === 'all' || (L[lec] && L[lec].doc === scope);
+    const norm = t => String(t || '').toLowerCase().replace(/ø/g, 'o').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’`]/g, '').replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, '');
+    const okTerm = (ans, d) => { const a = norm(ans); if (!a) return false; return [d.term].concat(d.alt || []).some(t => { const n = norm(t); return n === a || (n.length > 5 && (n.replace(/s$/, '') === a.replace(/s$/, ''))); }); };
+    const MODES = [
+      { k: 'full', t: 'امتحان تحريري كامل', s: '60 MCQ · 10 تعريفات · 5 توصيل · 5 مسائل = 50 درجة', mcq: 60, def: 10, mat: 5, pro: 5 },
+      { k: 'mcq', t: 'الاختيار من متعدد بس', s: '60 سؤال × ½ درجة = 30 درجة، زي امتحان الكمبيوتر', mcq: 60 },
+      { k: 'def', t: 'التعريفات بس', s: '10 تعريفات: تقرا الجملة وتكتب المصطلح', def: 10 },
+      { k: 'mat', t: 'التوصيل بس', s: '10 عبارات ناقصة وقصادها الإجابات', mat: 10 },
+      { k: 'pro', t: 'المسائل بس', s: '8 مسائل، أغلبها من آخر محاضرة عند الدكتورين', pro: 8 },
+      { k: 'oral', t: 'تدريب الشفوي', s: 'سؤال سؤال: رسم Curve، مسألة، مقالي، Enumerate، نظري' }
+    ];
     const setup = () => {
-      ex.innerHTML = `<div class="card"><div class="blk-t" style="color:var(--navy);font-size:15px">امتحن على امتحان 50% مقالي و50% اختياري</div><p style="font-size:14.5px;color:var(--mut)">نص الأسئلة اختياري وصح وغلط بيتصحح لوحده، والنص التاني مقالي وأكمل: تكتب إجابتك، وبعدين تفتح الإجابة النموذجية وتقيّم نفسك بأمانة. الأسئلة بتتسحب عشوائي، يعني كل امتحان جديد.</p>
-      <div class="field"><label>الجزء</label><select id="es"><option value="all">المنهج كله (د. أحمد ود. منار)</option><option value="A">د. أحمد صالح بس</option><option value="M">د. منار طلبة بس</option></select></div>
-      <div class="field"><label>عدد الأسئلة</label><select id="en"><option>20</option><option selected>30</option><option>40</option><option>60</option></select></div>
-      <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0"><input type="checkbox" id="ed" style="width:18px;height:18px"> أسئلة د. أحمد ود. منار بس (من غير المولّدة)</label>
-      <button class="btn pri" id="eg" style="width:100%">ابدأ الامتحان</button></div>`;
-      const hx = (ST.S.exams || []).slice(-5).reverse();
-      if (hx.length) ex.insertAdjacentHTML('beforeend', `<div class="card"><div class="blk-t" style="color:var(--navy)">آخر امتحاناتك (محفوظة على الموبايل ده)</div>${hx.map(e => { const d = new Date(e.d); return `<div class="hx"><span>${d.getDate()}/${d.getMonth() + 1} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</span>${e.n ? `<span>${e.n} سؤال</span>` : ''}<b class="${e.pct >= 75 ? 'ok' : e.pct >= 50 ? 'mid' : 'no'}">${e.pct}%</b></div>`; }).join('')}</div>`);
-      document.getElementById('eg').onclick = start;
+      ex.innerHTML = `<a class="sysl" href="system.html"><b>نظام الامتحان</b><span>تحريري 50 (MCQ 30 + تعريفات وتوصيل ومسائل 20) وشفوي 10. اعرف كل التفاصيل.</span></a>
+        <div class="card"><div class="field"><label>الجزء</label><select id="es"><option value="all">المنهج كله (د. أحمد ود. منار)</option><option value="A">د. أحمد صالح بس</option><option value="M">د. منار طلبة بس</option></select></div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 0"><input type="checkbox" id="ed" style="width:18px;height:18px"> الـ MCQ من أسئلة د. أحمد ود. منار بس (من غير المولّدة)</label></div>
+        <div class="modes">${MODES.map(m => `<button class="mode${m.k === 'full' ? ' main' : ''}" data-m="${m.k}"><b>${m.t}</b><span>${m.s}</span></button>`).join('')}</div>`;
+      const hx = (ST.S.exams || []).slice(-6).reverse();
+      if (hx.length) ex.insertAdjacentHTML('beforeend', `<div class="card"><div class="blk-t" style="color:var(--navy)">آخر امتحاناتك (محفوظة على الموبايل ده)</div>${hx.map(e => { const d = new Date(e.d); return `<div class="hx"><span>${d.getDate()}/${d.getMonth() + 1} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</span><span>${e.t || (e.n ? e.n + ' سؤال' : '')}</span><b class="${e.pct >= 75 ? 'ok' : e.pct >= 50 ? 'mid' : 'no'}">${e.max ? `${e.score}/${e.max}` : e.pct + '%'}</b></div>`; }).join('')}</div>`);
+      ex.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const m = MODES.find(x => x.k === b.dataset.m); m.k === 'oral' ? oral() : start(m); });
     };
-    const start = () => {
-      const scope = document.getElementById('es').value, n = +document.getElementById('en').value, onlyDoc = document.getElementById('ed').checked;
-      const pool = QS.filter(q => (scope === 'all' || (L[q.lec] && L[q.lec].doc === scope)) && (!onlyDoc || q.src === 'doc'));
-      const obj = shuffle(pool.filter(q => q.t === 'mcq' || q.t === 'tf')).slice(0, n / 2), wr = shuffle(pool.filter(q => q.t === 'essay' || q.t === 'comp')).slice(0, n / 2);
-      const qs = shuffle(obj).concat(shuffle(wr)); const sc = {};
-      ex.innerHTML = `<div class="exbar"><div><b>امتحان ${qs.length} سؤال</b><small>${obj.length} اختياري · ${wr.length} مقالي وأكمل</small></div><div class="exn"><span id="ep" dir="ltr">0 / ${qs.length}</span><small>اتحل</small></div></div><div id="eq"></div><button class="btn pri" id="ef" style="width:100%;margin:10px 0">سلّم الامتحان وشوف النتيجة</button>`;
-      const eq = document.getElementById('eq');
-      qs.forEach((q, i) => { if (i === obj.length) eq.insertAdjacentHTML('beforeend', '<h3 class="sec-h">الجزء التاني: المقالي وأكمل</h3>'); eq.appendChild(card(q, i, (qq, v) => { sc[qq.id] = v; document.getElementById('ep').textContent = Object.keys(sc).length + ' / ' + qs.length; })); });
+
+    // ---- problems: weighted toward the last lecture of each doctor ----
+    const PRO = { last: [['molarity', 'a10'], ['dil', 'a10'], ['borax', 'm10']], other: [['back', 'm3'], ['strong', 'a5'], ['fromph', 'a5'], ['weak', 'm4'], ['buffer', 'm5'], ['ksp', 'a7'], ['mole', 'a8'], ['normal', 'm2'], ['titr', 'm2'], ['mix', 'm9'], ['units', 'a1']] };
+    const makePro = (n, scope) => { const C = window.CALC; if (!C) return [];
+      const last = PRO.last.filter(([, l]) => inScope(l, scope)), oth = PRO.other.filter(([, l]) => inScope(l, scope)); const out = [];
+      for (let i = 0; i < n; i++) { const src = (i < Math.ceil(n * 0.6) && last.length) ? last : oth.length ? oth : last; const [g, lec] = src[Math.floor(Math.random() * src.length)]; const p = C.G[g](); const mm = String(p.src || '').match(/(أحمد|منار) محاضرة (\d+)/); p.lec = mm ? (mm[1] === 'أحمد' ? 'a' : 'm') + (mm[1] === 'أحمد' && (mm[2] === '4' || mm[2] === '5') ? '5' : mm[1] === 'منار' && (mm[2] === '7' || mm[2] === '8') ? '78' : mm[2]) : lec; if (!L[p.lec]) p.lec = lec; out.push(p); }
+      return shuffle(out); };
+
+    const start = m => {
+      const scope = document.getElementById('es').value, onlyDoc = document.getElementById('ed').checked;
+      const mcq = shuffle(QS.filter(q => q.t === 'mcq' && inScope(q.lec, scope) && (!onlyDoc || q.src === 'doc'))).slice(0, m.mcq || 0);
+      const defPool = shuffle(DEFS.filter(d => inScope(d.lec, scope)));
+      const defs = defPool.slice(0, m.def || 0);
+      const matPool = defPool.slice(m.def || 0).concat(shuffle(QS.filter(q => q.t === 'comp' && inScope(q.lec, scope) && (q.q.match(/…{3,}|\.{6,}/g) || []).length === 1 && String(q.a).length <= 40 && !/—/.test(q.a)).map(q => ({ stmt: q.q, term: q.a, lec: q.lec }))));
+      const mat = shuffle(matPool).slice(0, m.mat || 0).map(x => ({ stmt: x.stmt || ('……… : ' + x.def), term: x.term, lec: x.lec }));
+      const pros = makePro(m.pro || 0, scope);
+      const parts = [mcq.length && ['mcq', `السؤال الأول: اختيار من متعدد (${mcq.length} × ½ = ${mcq.length / 2} درجة)`], defs.length && ['def', `السؤال التاني: التعريفات (${defs.length} درجات)`], mat.length && ['mat', `السؤال التالت: التوصيل (${mat.length} درجات)`], pros.length && ['pro', `السؤال الرابع: المسائل (${pros.length} درجات)`]].filter(Boolean);
+      const total = mcq.length + defs.length + mat.length + pros.length; const t0 = Date.now();
+      ex.innerHTML = `<div class="exbar"><div><b>${m.t}</b><small id="etm">الوقت 00:00</small></div><div class="exn"><span id="ep" dir="ltr">0 / ${total}</span><small>اتجاوب</small></div></div><div id="eq"></div><button class="btn pri" id="ef" style="width:100%;margin:10px 0">سلّم وشوف الدرجة</button><p class="dash-note" style="color:var(--mut);text-align:center">الإجابات بتظهر بعد ما تسلّم، زي الامتحان الحقيقي.</p>`;
+      const tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); const el = document.getElementById('etm'); if (!el) return clearInterval(tick); el.textContent = `الوقت ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }, 1000);
+      const eq = document.getElementById('eq'); const answered = new Set();
+      const upd = () => { document.getElementById('ep').textContent = `${answered.size} / ${total}`; };
+      parts.forEach(([k, title]) => {
+        eq.insertAdjacentHTML('beforeend', `<h3 class="sec-h exh">${title}</h3>`);
+        if (k === 'mcq') mcq.forEach((q, i) => eq.appendChild(card(q, i, () => { answered.add(q.id); upd(); }, { defer: true })));
+        if (k === 'def') { eq.insertAdjacentHTML('beforeend', `<p class="exhint">اقرا التعريف واكتب المصطلح اللي بيدل عليه بالإنجليزي.</p>`);
+          defs.forEach((d, i) => eq.insertAdjacentHTML('beforeend', `<div class="q xdef" data-i="${i}"><div class="qh"><b style="color:var(--navy)">${i + 1}.</b><span class="pill">${DN(d.lec)}</span><span class="qst"></span></div><div class="qt ltr">${esc(d.def)}</div><input class="din" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="The term is…"><div class="dres"></div></div>`)); }
+        if (k === 'mat') { const letters = 'ABCDEFGHIJKL'; const opts = shuffle(mat.map((x, i) => i));
+          eq.insertAdjacentHTML('beforeend', `<p class="exhint">اختار لكل عبارة الإجابة المناسبة من العمود التاني.</p><div class="mcol"><div class="blk-t" style="color:var(--navy)">العمود التاني (الإجابات)</div>${opts.map((oi, j) => `<div class="mopt" dir="ltr"><b>${letters[j]}</b> ${esc(mat[oi].term)}</div>`).join('')}</div>`);
+          mat.forEach((x, i) => eq.insertAdjacentHTML('beforeend', `<div class="q xmat" data-i="${i}"><div class="qh"><b style="color:var(--navy)">${i + 1}.</b><span class="pill">${DN(x.lec)}</span><span class="qst"></span></div><div class="qt ltr">${esc(x.stmt)}</div><select class="msel" dir="ltr"><option value="">اختار…</option>${opts.map((oi, j) => `<option value="${oi}">${letters[j]} · ${esc(mat[oi].term).slice(0, 60)}</option>`).join('')}</select><div class="dres"></div></div>`)); }
+        if (k === 'pro') pros.forEach((p, i) => eq.insertAdjacentHTML('beforeend', `<div class="q xpro" data-i="${i}"><div class="qh"><b style="color:var(--navy)">${i + 1}.</b><span class="pill">${BIDI(p.src || '')}</span>${/محاضرة 10/.test(p.src || '') ? '<span class="pill imp">آخر محاضرة</span>' : ''}<span class="qst"></span></div><div class="qt" dir="rtl">${BIDI(p.q)}</div><div class="row" style="gap:8px;align-items:center"><input class="pin" dir="ltr" inputmode="decimal" placeholder="e.g. 2.7  or  6.3e-11"><span style="color:var(--mut);font-size:13px" dir="ltr">${p.unit || ''}</span></div><div class="dres"></div></div>`));
+      });
+      eq.addEventListener('input', e => { const qd = e.target.closest('.q'); if (qd) { const v = e.target.value.trim(); const key = qd.className + qd.dataset.i; v ? answered.add(key) : answered.delete(key); upd(); } });
+      eq.addEventListener('change', e => { const qd = e.target.closest('.xmat'); if (qd) { const key = 'm' + qd.dataset.i; e.target.value ? answered.add(key) : answered.delete(key); upd(); } });
       document.getElementById('ef').onclick = () => {
-        const got = Object.values(sc).reduce((a, b) => a + b, 0), pct = Math.round(100 * got / qs.length);
-        const o = obj.reduce((a, q) => a + (sc[q.id] || 0), 0), w = wr.reduce((a, q) => a + (sc[q.id] || 0), 0);
-        const weak = {}; qs.forEach(q => { if ((sc[q.id] || 0) < 1) weak[q.lec] = (weak[q.lec] || 0) + 1; });
-        const wl = Object.entries(weak).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id, k]) => `<a class="btn" href="${L[id].slug}.html">${L[id].doc === 'A' ? 'د. أحمد' : 'د. منار'} · محاضرة <bdi dir="ltr">${L[id].n}</bdi> (${k} غلط)</a>`).join('');
-        const S = ST.S; S.exams = S.exams || []; S.exams.push({ d: Date.now(), pct, n: qs.length }); ST.save();
-        ex.innerHTML = `<div class="card score"><div class="big">${pct}%</div><p>${got} من ${qs.length}</p><p style="margin-top:6px">الاختياري: ${o} / ${obj.length} · المقالي: ${w} / ${wr.length}</p>${Object.keys(sc).length < qs.length ? `<p style="color:var(--bad);font-size:13.5px">فيه ${qs.length - Object.keys(sc).length} سؤال ما جاوبتش عليهم أو ما قيّمتش نفسك فيهم، واتحسبوا صفر.</p>` : ''}</div>${wl ? `<h3 class="sec-h">راجع المحاضرات دي</h3><div class="row">${wl}</div>` : ''}<button class="btn pri" id="er" style="width:100%;margin-top:14px">امتحان جديد</button>`;
-        document.getElementById('er').onclick = setup; window.scrollTo(0, 0);
+        clearInterval(tick);
+        const lost = {}; const miss = lec => { lost[lec] = (lost[lec] || 0) + 1; };
+        const mark = (qd, v) => { const st = qd.querySelector('.qst'); st.className = 'qst ' + (v ? 'ok' : 'no'); st.textContent = v ? 'صح' : 'غلط'; qd.dataset.s = v ? 1 : 0; };
+        let sM = 0; eq.querySelectorAll('.q[data-id]').forEach(d => { const v = d.reveal ? d.reveal() : 0; const q = mcq.find(x => x.id === d.dataset.id); sM += v; mark(d, v); if (!v && q) miss(q.lec); });
+        let sD = 0; eq.querySelectorAll('.xdef').forEach(qd => { const d = defs[+qd.dataset.i]; const inp = qd.querySelector('.din'); const v = okTerm(inp.value, d) ? 1 : 0; sD += v; mark(qd, v); inp.disabled = true; if (!v) miss(d.lec);
+          qd.querySelector('.dres').innerHTML = `<div class="ans-en" dir="ltr">${esc(d.term)}${d.alt && d.alt.length ? ` <span style="color:var(--mut);font-weight:500">(also: ${d.alt.map(esc).join(' / ')})</span>` : ''}</div>${v ? '' : '<button class="btn mine" type="button">إجابتي صح بس مكتوبة بشكل تاني</button>'}`; });
+        let sT = 0; eq.querySelectorAll('.xmat').forEach(qd => { const i = +qd.dataset.i; const sel = qd.querySelector('.msel'); const v = sel.value !== '' && mat[+sel.value].term === mat[i].term ? 1 : 0; sT += v; mark(qd, v); sel.disabled = true; if (!v) miss(mat[i].lec);
+          qd.querySelector('.dres').innerHTML = `<div class="ans-en" dir="ltr">${esc(mat[i].term)}</div>`; });
+        let sP = 0; eq.querySelectorAll('.xpro').forEach(qd => { const p = pros[+qd.dataset.i]; const inp = qd.querySelector('.pin'); const x = parseFloat(String(inp.value).replace(/[×x]\s*10\^?/i, 'e').replace(/,/g, '.')); const v = isFinite(x) && Math.abs(x - p.ans) <= Math.abs(p.ans) * 0.02 + 1e-12 ? 1 : 0; sP += v; mark(qd, v); inp.disabled = true; if (!v) miss(p.lec);
+          qd.querySelector('.dres').innerHTML = `<div class="blk ex" style="margin-top:8px"><div class="blk-t">الحل</div><ol class="steps">${p.steps.map(t => `<li>${BIDI(t)}</li>`).join('')}</ol></div>`; });
+        const score = sM * 0.5 + sD + sT + sP, max = mcq.length * 0.5 + defs.length + mat.length + pros.length, pct = Math.round(100 * score / max);
+        const S = ST.S; S.exams = S.exams || []; S.exams.push({ d: Date.now(), pct, score, max, t: m.t }); ST.save();
+        const wl = Object.entries(lost).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id, k]) => `<a class="btn" href="${L[id].slug}.html">${DN(id)} (${k} غلط)</a>`).join('');
+        const rows = [mcq.length && ['اختيار من متعدد', sM * 0.5, mcq.length * 0.5], defs.length && ['التعريفات', sD, defs.length], mat.length && ['التوصيل', sT, mat.length], pros.length && ['المسائل', sP, pros.length]].filter(Boolean);
+        eq.insertAdjacentHTML('afterbegin', `<div class="card score"><div class="big" dir="ltr">${score % 1 ? score.toFixed(1) : score} / ${max}</div><p>${pct}% · ${document.getElementById('etm').textContent}</p><div class="srows">${rows.map(([t, a, b]) => `<div><span>${t}</span><b dir="ltr">${a % 1 ? a.toFixed(1) : a} / ${b}</b></div>`).join('')}</div>${wl ? `<p style="margin-top:10px;font-weight:700">راجع دول الأول:</p><div class="row" style="justify-content:center;margin-top:6px">${wl}</div>` : ''}<p style="margin-top:10px;color:var(--mut);font-size:13px">انزل تحت تلاقي كل سؤال بإجابته الصح.</p><button class="btn pri" id="er" style="margin-top:12px">امتحان جديد</button></div>`);
+        document.getElementById('ef').remove();
+        document.getElementById('ep').textContent = `${score % 1 ? score.toFixed(1) : score} / ${max}`;
+        eq.addEventListener('click', e => { const b = e.target.closest('.mine'); if (!b) return; const qd = b.closest('.xdef'); if (qd.dataset.s === '1') return; mark(qd, 1); b.remove(); });
+        document.getElementById('er').onclick = setup; window.scrollTo({ top: 0, behavior: 'instant' });
       };
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+
+    // ---- oral practice: one question at a time ----
+    const CURVES = [
+      ['sasb', 'Draw the titration curve of 0.1 M HCl with 0.1 M NaOH and select a suitable indicator.', 'Strong acid vs strong base: the pH changes slowly at first, then a long vertical part (about pH 2 to 12) around the E.P., which is at pH 7 (neutral salt). Almost any indicator can be used: M.O. (3.0–4.5), bromothymol blue (6.0–7.6) or ph.ph. (8.5–10), with a very small titration error. For very dilute solutions only bromothymol blue.'],
+      ['wasb', 'Draw the titration curve of 0.1 M CH₃COOH with 0.1 M NaOH and select a suitable indicator.', 'Weak acid vs strong base: the curve rises gradually, then a shorter vertical part in the basic side (about pH 7.5 to 10.5); the E.P. is above 7 because the salt formed (sodium acetate) is basic. ph.ph. is suitable, bromothymol blue is unsatisfactory, M.O. is totally unsuitable.'],
+      ['wbsa', 'Draw the titration curve of 0.1 M NH₄OH with 0.1 M HCl and select a suitable indicator.', 'Weak base vs strong acid: the curve falls gradually, then a shorter vertical part in the acidic side (about pH 6.5 to 3.5); the E.P. is below 7 because the salt formed (NH₄Cl) is acidic. M.O. is suitable, bromothymol blue is unsatisfactory, ph.ph. is totally unsuitable.'],
+      ['wawb', 'Draw the titration curve of a weak acid with a weak base. Can it be used for determination?', 'No sharp change in pH at the equivalence point (no vertical part), so there is no suitable indicator and this titration should be avoided.'],
+      ['carb', 'Draw the titration curve of Na₂CO₃ with standard HCl and show the two end points.', 'Two inflections: E.P.1 (half neutralization to HCO₃⁻, pH ≈ 8.3) detected by ph.ph.; E.P.2 (complete neutralization to CO₂ + H₂O, pH ≈ 3.8) detected by M.O. E.P.(M.O.) = 2 E.P.(ph.ph.).'],
+      ['h3po4', 'Draw the titration curve of H₃PO₄ with NaOH. How many end points can be detected?', 'Two practical inflections: 1st proton with M.O., 2nd proton with ph.ph. The 3rd proton is too weak (pKa₃ = 12.32); it is determined by adding CaCl₂ to the HPO₄²⁻ solution to produce an equivalent amount of HCl that is titrated again with NaOH.']
+    ];
+    const oral = () => {
+      const scope = document.getElementById('es').value;
+      const cat = q => { const w = q.q.trim().split(/\s+/)[0].replace(/[^A-Za-z]/g, ''); if (/curve|graph/i.test(q.q) || w === 'Draw') return 'curve'; if (/^(Calculate|Solve|Given|Determine)$/.test(w)) return 'pro'; if (/^(Enumerate|State|Classify|List|Mention)$/.test(w) || /enumerate/i.test(q.q)) return 'enum'; if (w === 'Define') return 'def'; return 'essay'; };
+      const pool = QS.filter(q => q.t === 'essay' && inScope(q.lec, scope)).map(q => ({ c: cat(q), q }));
+      CURVES.forEach(([c, q, a]) => { if (inScope(c === 'h3po4' || c === 'carb' ? 'm78' : 'm6', scope)) pool.push({ c: 'curve', q: { q, model: a, lec: c === 'carb' ? 'm78' : 'm6' }, link: c }); });
+      const CATS = [['all', 'الكل'], ['curve', 'رسم Curve'], ['pro', 'مسألة'], ['essay', 'مقالي ونظري'], ['enum', 'Enumerate'], ['def', 'Define']];
+      let f = 'all', cur = null, seen = 0, good = 0;
+      ex.innerHTML = `<div class="exbar"><div><b>تدريب الشفوي</b><small>الدكتور ممكن يسأل من أي حتة في المنهج</small></div><div class="exn"><span id="op" dir="ltr">0 / 0</span><small>عرفتها</small></div></div>
+        <div class="seg" id="oc">${CATS.map(([k, t]) => `<button class="sg${k === 'all' ? ' on' : ''}" data-v="${k}">${t}</button>`).join('')}</div><div id="ob"></div>
+        <button class="btn" id="ox" style="width:100%;margin-top:8px">ارجع لاختيار نوع الامتحان</button>`;
+      const next = () => {
+        const C = window.CALC; let item;
+        const want = f === 'all' ? ['curve', 'pro', 'essay', 'enum', 'def'][Math.floor(Math.random() * 5)] : f;
+        if (want === 'pro' && C && (Math.random() < .6 || !pool.some(p => p.c === 'pro'))) { const keys = PRO.last.concat(PRO.other).filter(([, l]) => inScope(l, scope)); const [g, lec] = keys[Math.floor(Math.random() * keys.length)]; const p = C.G[g](); item = { c: 'pro', calc: p, lec }; }
+        else { const cand = pool.filter(p => p.c === want); item = cand.length ? cand[Math.floor(Math.random() * cand.length)] : pool[Math.floor(Math.random() * pool.length)]; item = Object.assign({ lec: item.q.lec }, item); }
+        cur = item; const lab = CATS.find(x => x[0] === item.c)[1];
+        document.getElementById('ob').innerHTML = `<div class="q oralq"><div class="qh"><span class="pill imp">${lab}</span><span class="pill">${DN(item.lec)}</span></div>
+          <div class="qt" dir="${item.calc ? "rtl" : "ltr"}">${item.calc ? BIDI(item.calc.q) : esc(item.q.q)}</div>
+          <p class="exhint">جاوب بصوت عالي أو على ورقة، وبعدين افتح الإجابة.</p>
+          <button class="btn" id="os">وريني الإجابة</button>
+          <div class="model" id="om">${item.calc ? `<ol class="steps">${item.calc.steps.map(t => `<li>${BIDI(t)}</li>`).join('')}</ol>` : `<div class="blk-t" style="color:var(--ok)">الإجابة النموذجية</div><div class="ans-en">${esc(item.q.model || item.q.a || '')}</div>`}${item.link ? `<a class="btn" href="curve.html#${item.link}" style="margin-top:8px">شوف المنحنى بيترسم قدامك</a>` : ''}
+          <div class="self"><button class="btn" data-o="1">عرفتها</button><button class="btn" data-o="0">محتاج أراجعها</button></div></div></div>`;
+        document.getElementById('os').onclick = () => document.getElementById('om').parentNode.classList.add('open');
+      };
+      ex.addEventListener('click', e => {
+        const c = e.target.closest('#oc .sg'); if (c) { f = c.dataset.v; ex.querySelectorAll('#oc .sg').forEach(x => x.classList.toggle('on', x === c)); next(); }
+        const o = e.target.closest('[data-o]'); if (o) { seen++; good += +o.dataset.o; document.getElementById('op').textContent = `${good} / ${seen}`; next(); window.scrollTo({ top: 0, behavior: 'instant' }); }
+        if (e.target.closest('#ox')) setup();
+      });
+      next(); window.scrollTo({ top: 0, behavior: 'instant' });
     };
     setup();
   }

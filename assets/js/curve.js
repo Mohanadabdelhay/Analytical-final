@@ -95,5 +95,6 @@
   $('cv-C').oninput = e => { S.C0 = S.Ct = +(10 ** +e.target.value).toPrecision(2); draw(); };
   $('cv-pk').oninput = e => { S.pk = +e.target.value; draw(); };
   $('cv-v').oninput = draw;
+  { const h = location.hash.slice(1); if (CASES[h]) { S.c = h; $('cv-c').value = h; } }
   setCase();
 })();
