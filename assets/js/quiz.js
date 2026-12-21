@@ -166,14 +166,35 @@
       { k: 'pro', t: 'المسائل', s: 'مسائل بسيطة، وأغلبها من آخر محاضرة', pro: 8 },
       { k: 'oral', t: 'الشفوي', s: 'سؤال سؤال: رسم Curve، مسألة، مقالي، Enumerate' }
     ];
+    const SV = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const IC = {
+      full: SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v3H9zM8.5 11l2 2 4-4M8.5 17h7"/>'),
+      mcq: SV('<circle cx="6" cy="7" r="1.6"/><circle cx="6" cy="12" r="1.6"/><circle cx="6" cy="17" r="1.6"/><path d="M10 7h9M10 12h9M10 17h9"/>'),
+      def: SV('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>'),
+      mat: SV('<circle cx="5" cy="7" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="19" cy="17" r="2"/><path d="M7 7l10 10M7 17L17 7"/>'),
+      pro: SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M16 12h0M8 16h2M12 16h2M16 16h0"/>'),
+      oral: SV('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+      go: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>'
+    };
+    const MI = { full: ['60 MCQ', '10 تعريفات', '5 توصيل', '5 مسائل'], mcq: ['60 سؤال', '½ درجة للسؤال'], def: ['10 تعريفات'], mat: ['10 عبارات'], pro: ['8 مسائل', 'آخر محاضرة'], oral: ['سؤال ورا سؤال'] };
+    const BTN = { full: 'ابدأ الامتحان', mcq: 'ابدأ', def: 'ابدأ', mat: 'ابدأ', pro: 'ابدأ', oral: 'ابدأ الشفوي' };
+    const mcard = (m, cls) => `<div class="mc ${cls || ''}"><div class="mc-i">${IC[m.k]}</div><div class="mc-t"><b>${m.t}</b><span>${m.s}</span><div class="mc-m">${MI[m.k].map(x => `<i>${x}</i>`).join('')}</div></div><button class="mc-b" type="button" data-m="${m.k}">${BTN[m.k]}${IC.go}</button></div>`;
+    let scopeV = 'all';
     const setup = () => {
-      ex.innerHTML = `<a class="sysl" href="defs.html"><b>ذاكر التعريفات كلها</b><span>${DEFS.length} تعريف من السلايدات، والتعريفات عليها 10 درجات.</span></a>
-        <div class="modes">${MODES.map(m => `<button class="mode${m.k === 'full' ? ' main' : ''}" data-m="${m.k}"><b>${m.t}</b><span>${m.s}</span></button>`).join('')}</div>
-        <div class="card"><div class="field"><label>من أنهي دكتور؟</label><select id="es"><option value="all">المنهج كله (د. أحمد ود. منار)</option><option value="A">د. أحمد صالح بس</option><option value="M">د. منار طلبة بس</option></select></div>
-        <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 0"><input type="checkbox" id="ed" style="width:18px;height:18px"> الـ MCQ من أسئلة د. أحمد ود. منار بس (من غير المولّدة)</label></div>`;
+      const M = k => MODES.find(x => x.k === k);
+      ex.innerHTML = `<input type="hidden" id="es" value="${scopeV}">
+        <div class="xs"><div class="xs-h"><span class="xs-n">1</span><b>اختار المنهج</b></div>
+          <div class="seg xseg" id="xsc">${[['all', 'المنهج كله'], ['A', 'د. أحمد بس'], ['M', 'د. منار بس']].map(([v, t]) => `<button class="sg${v === scopeV ? ' on' : ''}" data-v="${v}" type="button">${t}</button>`).join('')}</div>
+          <label class="xchk"><input type="checkbox" id="ed"> الـ MCQ من أسئلة د. أحمد ود. منار بس (من غير المولّدة)</label></div>
+        <div class="xs"><div class="xs-h"><span class="xs-n">2</span><b>امتحن نفسك</b></div>${mcard(M('full'), 'main')}</div>
+        <div class="xs"><div class="xs-h"><span class="xs-n">3</span><b>أو اتدرّب على جزء واحد</b></div>${['mcq', 'def', 'mat', 'pro'].map(k => mcard(M(k))).join('')}</div>
+        <div class="xs"><div class="xs-h"><span class="xs-n">4</span><b>جهّز للشفوي</b></div>${mcard(M('oral'))}</div>
+        <div class="xs"><div class="xs-h"><span class="xs-n">5</span><b>ذاكر قبل ما تمتحن</b></div><div class="mc"><div class="mc-i">${IC.def}</div><div class="mc-t"><b>كل التعريفات</b><span>${DEFS.length} تعريف من السلايدات، والتعريفات عليها 10 درجات</span></div><a class="mc-b" href="defs.html">افتح${IC.go}</a></div></div>`;
       const hx = (ST.S.exams || []).slice(-6).reverse();
-      if (hx.length) ex.insertAdjacentHTML('beforeend', `<div class="card"><div class="blk-t" style="color:var(--navy)">آخر امتحاناتك (محفوظة على الموبايل ده)</div>${hx.map(e => { const d = new Date(e.d); return `<div class="hx"><span>${d.getDate()}/${d.getMonth() + 1} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</span><span>${e.t || (e.n ? e.n + ' سؤال' : '')}</span><b class="${e.pct >= 75 ? 'ok' : e.pct >= 50 ? 'mid' : 'no'}">${e.pct}%</b></div>`; }).join('')}</div>`);
+      if (hx.length) ex.insertAdjacentHTML('beforeend', `<div class="xs"><div class="xs-h"><span class="xs-n">٭</span><b>آخر امتحاناتك</b><small>محفوظة على الموبايل ده</small></div><div class="card" style="margin:0">${hx.map(e => { const d = new Date(e.d); return `<div class="hx"><span>${d.getDate()}/${d.getMonth() + 1} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</span><span>${e.t || (e.n ? e.n + ' سؤال' : '')}</span><b class="${e.pct >= 75 ? 'ok' : e.pct >= 50 ? 'mid' : 'no'}">${e.pct}%</b></div>`; }).join('')}</div></div>`);
+      ex.querySelector('#xsc').onclick = e => { const b = e.target.closest('.sg'); if (!b) return; scopeV = b.dataset.v; document.getElementById('es').value = scopeV; ex.querySelectorAll('#xsc .sg').forEach(x => x.classList.toggle('on', x === b)); };
       ex.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const m = MODES.find(x => x.k === b.dataset.m); m.k === 'oral' ? oral() : start(m); });
+      window.scrollTo({ top: 0, behavior: 'instant' });
     };
 
     // ---- problems: weighted toward the last lecture of each doctor ----
@@ -194,8 +215,9 @@
       const paper = m.k === 'full';
       const parts = [mcq.length && ['mcq', `MCQ (على الكمبيوتر) · ${mcq.length} سؤال × ½ = ${mcq.length / 2} درجة`], defs.length && ['def', `${paper ? 'الورقة · السؤال الأول: ' : ''}التعريفات${defs.length === 10 ? ' (10 درجات)' : ''}`], mat.length && ['mat', `${paper ? 'السؤال التاني: ' : ''}التوصيل (Matching)`], pros.length && ['pro', `${paper ? 'السؤال التالت: ' : ''}المسائل`]].filter(Boolean);
       const total = mcq.length + defs.length + mat.length + pros.length; const t0 = Date.now();
-      ex.innerHTML = `<div class="exbar"><div><b>${m.t}</b><small id="etm">الوقت 00:00</small></div><div class="exn"><span id="ep" dir="ltr">0 / ${total}</span><small>اتجاوب</small></div></div><div id="eq"></div><button class="btn pri" id="ef" style="width:100%;margin:10px 0">سلّم وشوف الدرجة</button><p class="dash-note" style="color:var(--mut);text-align:center">الإجابات بتظهر بعد ما تسلّم، زي الامتحان الحقيقي.</p>`;
+      ex.innerHTML = `<div class="exbar"><button class="exq" type="button" id="eqx" aria-label="خروج">${IC.go.replace('M15 6l-6 6 6 6', 'M9 6l6 6-6 6')}</button><div style="flex:1;min-width:0"><b>${m.t}</b><small id="etm">الوقت 00:00</small></div><div class="exn"><span id="ep" dir="ltr">0 / ${total}</span><small>اتجاوب</small></div></div><div id="eq"></div><button class="btn pri" id="ef" style="width:100%;margin:10px 0">سلّم وشوف الدرجة</button><p class="dash-note" style="color:var(--mut);text-align:center">الإجابات بتظهر بعد ما تسلّم، زي الامتحان الحقيقي.</p>`;
       const tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); const el = document.getElementById('etm'); if (!el) return clearInterval(tick); el.textContent = `الوقت ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }, 1000);
+      document.getElementById('eqx').onclick = function () { if (this.dataset.sure !== '1' && answered.size && !document.querySelector('.score')) { this.dataset.sure = '1'; this.classList.add('warn'); this.title = 'دوس تاني عشان تخرج'; setTimeout(() => { this.dataset.sure = ''; this.classList.remove('warn'); }, 3000); return; } clearInterval(tick); setup(); };
       const eq = document.getElementById('eq'); const answered = new Set();
       const upd = () => { document.getElementById('ep').textContent = `${answered.size} / ${total}`; };
       parts.forEach(([k, title]) => {
@@ -226,7 +248,7 @@
         const wl = Object.entries(lost).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id, k]) => `<a class="btn" href="${L[id].slug}.html">${DN(id)} (${k} غلط)</a>`).join('');
         const fmt = x => x % 1 ? x.toFixed(1) : x;
         const rows = [mcq.length && ['MCQ', `${fmt(sM * 0.5)} / ${mcq.length / 2} درجة`], defs.length && ['التعريفات', defs.length === 10 ? `${sD} / 10 درجات` : `${sD} من ${defs.length} صح`], mat.length && ['التوصيل', `${sT} من ${mat.length} صح`], pros.length && ['المسائل', `${sP} من ${pros.length} صح`]].filter(Boolean);
-        eq.insertAdjacentHTML('afterbegin', `<div class="card score"><div class="big">${pct}%</div><p>${nOk} إجابة صح من ${nItems} · ${document.getElementById('etm').textContent}</p><div class="srows">${rows.map(([t, v]) => `<div><span>${t}</span><b>${v}</b></div>`).join('')}</div>${wl ? `<p style="margin-top:10px;font-weight:700">راجع دول الأول:</p><div class="row" style="justify-content:center;margin-top:6px">${wl}</div>` : ''}<p style="margin-top:10px;color:var(--mut);font-size:13px">انزل تحت تلاقي كل سؤال بإجابته الصح.</p><button class="btn pri" id="er" style="margin-top:12px">امتحان جديد</button></div>`);
+        eq.insertAdjacentHTML('afterbegin', `<div class="card score"><div class="big">${pct}%</div><p>${nOk} إجابة صح من ${nItems} · ${document.getElementById('etm').textContent}</p><div class="srows">${rows.map(([t, v]) => `<div><span>${t}</span><b>${v}</b></div>`).join('')}</div>${wl ? `<p style="margin-top:10px;font-weight:700">راجع دول الأول:</p><div class="row" style="justify-content:center;margin-top:6px">${wl}</div>` : ''}<p style="margin-top:10px;color:var(--mut);font-size:13px">انزل تحت تلاقي كل سؤال بإجابته الصح.</p><button class="btn pri" id="er" style="margin-top:12px">ارجع لاختيار امتحان تاني</button></div>`);
         document.getElementById('ef').remove();
         document.getElementById('ep').textContent = `${pct}%`;
         eq.addEventListener('click', e => { const b = e.target.closest('.mine'); if (!b) return; const qd = b.closest('.xdef'); if (qd.dataset.s === '1') return; mark(qd, 1); b.remove(); });
@@ -251,7 +273,7 @@
       CURVES.forEach(([c, q, a]) => { if (inScope(c === 'h3po4' || c === 'carb' ? 'm78' : 'm6', scope)) pool.push({ c: 'curve', q: { q, model: a, lec: c === 'carb' ? 'm78' : 'm6' }, link: c }); });
       const CATS = [['all', 'الكل'], ['curve', 'رسم Curve'], ['pro', 'مسألة'], ['essay', 'مقالي'], ['enum', 'Enumerate']];
       let f = 'all', cur = null, seen = 0, good = 0;
-      ex.innerHTML = `<div class="exbar"><div><b>تدريب الشفوي</b><small>الأسئلة ممكن تيجي من أي جزء في المنهج</small></div><div class="exn"><span id="op" dir="ltr">0 / 0</span><small>عرفتها</small></div></div>
+      ex.innerHTML = `<div class="exbar"><button class="exq" type="button" id="ox2" aria-label="خروج">${IC.go.replace('M15 6l-6 6 6 6', 'M9 6l6 6-6 6')}</button><div style="flex:1;min-width:0"><b>تدريب الشفوي</b><small>الأسئلة ممكن تيجي من أي جزء في المنهج</small></div><div class="exn"><span id="op" dir="ltr">0 / 0</span><small>عرفتها</small></div></div>
         <div class="seg" id="oc">${CATS.map(([k, t]) => `<button class="sg${k === 'all' ? ' on' : ''}" data-v="${k}">${t}</button>`).join('')}</div><div id="ob"></div>
         <button class="btn" id="ox" style="width:100%;margin-top:8px">ارجع لاختيار نوع الامتحان</button>`;
       const next = () => {
@@ -268,11 +290,11 @@
           <div class="self"><button class="btn" data-o="1">عرفتها</button><button class="btn" data-o="0">محتاج أراجعها</button></div></div></div>`;
         document.getElementById('os').onclick = () => document.getElementById('om').parentNode.classList.add('open');
       };
-      ex.addEventListener('click', e => {
+      ex.onclick = e => {
         const c = e.target.closest('#oc .sg'); if (c) { f = c.dataset.v; ex.querySelectorAll('#oc .sg').forEach(x => x.classList.toggle('on', x === c)); next(); }
         const o = e.target.closest('[data-o]'); if (o) { seen++; good += +o.dataset.o; document.getElementById('op').textContent = `${good} / ${seen}`; next(); window.scrollTo({ top: 0, behavior: 'instant' }); }
-        if (e.target.closest('#ox')) setup();
-      });
+        if (e.target.closest('#ox') || e.target.closest('#ox2')) { ex.onclick = null; setup(); }
+      };
       next(); window.scrollTo({ top: 0, behavior: 'instant' });
     };
     setup();
