@@ -388,3 +388,4 @@ table.t{font-size:13.5px}table.t:not(:has(td:nth-child(4))) td{min-width:92px}
 .ck.on{border-style:solid;border-color:var(--ok);background:var(--oks)}
 .ck.on .ck-a{display:block}
 .foot .ver{display:block;font-size:10.5px;color:var(--dim);margin-top:2px;font-weight:500}
+.blk .tl{text-align:left;font-weight:600;background:rgba(255,255,255,.65);border-radius:8px;padding:6px 10px;margin:8px 0 4px}
