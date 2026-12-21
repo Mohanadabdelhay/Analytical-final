@@ -349,3 +349,8 @@ table.t{font-size:13.5px}table.t:not(:has(td:nth-child(4))) td{min-width:92px}
 .bpn{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.bpn .btn{flex:1;text-align:center}
 #bank.v-lec .bsec{margin-top:4px}
 .savebar{bottom:70px}
+.dj{display:grid;gap:8px;margin:10px 0}
+.dj>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px}
+.dj b{width:100%;color:var(--navy);font-size:14.5px}
+.dj a{background:var(--soft);border:1px solid var(--line2);border-radius:99px;padding:5px 11px;font-size:13px;font-weight:600;color:var(--navy)}
+.dj a small{color:var(--dim);font-weight:500}
