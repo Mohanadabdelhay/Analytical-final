@@ -33,5 +33,6 @@
     });
   }
   window.ST.prog = prog;
+  document.addEventListener('click', e => { const c = e.target.closest('.ck'); if (c) c.classList.toggle('on'); });
   prog();
 })();
