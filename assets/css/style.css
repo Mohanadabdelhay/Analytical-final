@@ -389,3 +389,8 @@ table.t{font-size:13.5px}table.t:not(:has(td:nth-child(4))) td{min-width:92px}
 .ck.on .ck-a{display:block}
 .foot .ver{display:block;font-size:10.5px;color:var(--dim);margin-top:2px;font-weight:500}
 .blk .tl{text-align:left;font-weight:600;background:rgba(255,255,255,.65);border-radius:8px;padding:6px 10px;margin:8px 0 4px}
+.kv{display:grid;gap:8px;margin-top:10px}
+.kv-r{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.kv-k{display:block;direction:ltr;text-align:left;font-size:15px;color:var(--navy);font-weight:700;margin-bottom:3px}
+.kv-v{font-size:15px;line-height:1.75}
+.enl{display:block;direction:ltr;text-align:left;margin:5px 0;padding-left:10px;border-left:3px solid var(--line2);font-weight:600;unicode-bidi:isolate}
